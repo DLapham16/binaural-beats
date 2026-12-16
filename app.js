@@ -39,7 +39,7 @@
   /* ---------- state (source of truth) ---------- */
   const S = {
     beat: 10, carrier: 200, vol: 40, nvol: 25, noise: "brown", timer: "30", wave: "sine",
-    type: "binaural", balance: 0, rampOn: false, rampTo: 4, rampMin: "15", sci: false,
+    type: "binaural", balance: 0, rampOn: false, rampTo: 4, rampMin: "15", sci: false, plan: "",
   };
   const KEY = "binaural-settings-v2";
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
@@ -308,6 +308,7 @@
     if (document.activeElement !== E.fLeft) E.fLeft.value = fmt(left, 3);
     if (document.activeElement !== E.fRight) E.fRight.value = fmt(right, 3);
     document.body.classList.toggle("sci", S.sci);
+    E.planLine.textContent = S.plan || "";
     E.modeSimple.classList.toggle("active", !S.sci);
     E.modeSci.classList.toggle("active", S.sci);
     E.modeSimple.setAttribute("aria-pressed", !S.sci);
@@ -535,6 +536,285 @@
       playing ? stop() : start();
     }
   });
+
+  /* ---------- settings guide ---------- */
+  const GOALS = {
+    sleep: {
+      label: "Fall asleep", icon: "🌙", desc: "Wind down and drift off",
+      start: 10, end: 2, carrier: 150, calm: true, rampShare: 0.6,
+      beatWhy: "Starts in alpha (10 Hz, relaxed wakefulness) and glides down through theta into delta (2 Hz), the dominant rhythm of deep sleep. A gradual descent mirrors how the brain naturally slows as you fall asleep, and it's gentler than starting at delta straight away.",
+      carrierWhy: "A low 150 Hz tone is soft and unobtrusive in bed. Here comfort matters more than how sharp the beat sounds.",
+      tips: [
+        "Start it as part of your normal bedtime routine, lights low.",
+        "Sleep headphones or a headband are more comfortable than earbuds if you sleep on your side.",
+        "The timer fades the sound out, so it won't play all night.",
+      ],
+      evidence: ["Limited", "Small studies with mixed results. The steady background noise also helps by masking sudden sounds, and that effect is better established."],
+    },
+    nap: {
+      label: "Power nap", icon: "😴", desc: "Rest without waking up groggy",
+      start: 10, end: 5, carrier: 170, calm: true, rampShare: 0.5,
+      beatWhy: "Glides from alpha down to theta (5 Hz), the light-sleep range, and deliberately stops before delta. Waking from deep sleep is what causes that groggy feeling (sleep inertia).",
+      carrierWhy: "A soft 170 Hz tone that's easy to rest to.",
+      tips: [
+        "Keep naps to about 20 minutes so you stay out of deep sleep.",
+        "Set a real alarm too, because the timer only fades the sound out.",
+      ],
+      evidence: ["Limited", "Very little direct research on naps. These settings follow known sleep stages rather than beat-specific studies."],
+    },
+    relax: {
+      label: "Relax & unwind", icon: "🌿", desc: "Shake off stress after a long day",
+      start: 10, end: null, carrier: 200, calm: true,
+      beatWhy: "Alpha (10 Hz) is the brain's dominant rhythm in calm, relaxed wakefulness, so it's the classic setting for unwinding.",
+      carrierWhy: "200 Hz is warm and easy to listen to, while still producing a clear beat.",
+      tips: [
+        "Close your eyes. Alpha is naturally strongest with your eyes closed.",
+        "Slow your breathing to around 5–6 breaths per minute to deepen the effect.",
+      ],
+      evidence: ["Limited", "Mostly self-reported relaxation. Measurable EEG changes are inconsistent between studies."],
+    },
+    anxiety: {
+      label: "Ease anxiety", icon: "🫧", desc: "Calm a racing mind",
+      start: 10, end: 6, carrier: 200, calm: true, rampShare: 0.5, rampCap: 15,
+      beatWhy: "Begins at calm alpha (10 Hz) and eases into theta (6 Hz). The alpha and theta ranges are the ones most often used in anxiety studies.",
+      carrierWhy: "200 Hz is gentle and non-intrusive, and still gives a clear beat.",
+      tips: [
+        "Sit or lie somewhere comfortable for the full session.",
+        "Pair it with slow breathing: in for 4, out for 6.",
+        "If anxiety is severe or ongoing, please also talk to a professional. This is a support, not a treatment.",
+      ],
+      evidence: ["Moderate", "Reducing anxiety is the best-supported use. It shows up in a 2019 meta-analysis and in several clinical trials (for example, before surgery), though the size of the effect varies."],
+    },
+    meditate: {
+      label: "Meditate", icon: "🧘", desc: "Go deeper in meditation",
+      start: 10, end: 6, carrier: 180, calm: true, rampShare: 0.4, rampCap: 15,
+      beatWhy: "Theta (4–8 Hz) is linked with deep meditation; experienced meditators show more frontal-midline theta. Starting at alpha and gliding down gives you time to settle in first.",
+      carrierWhy: "A soft 180 Hz tone fades into the background, so it doesn't pull attention.",
+      tips: [
+        "Use the beat as a gentle anchor for your attention, much like the breath.",
+        "Once the ramp ends, the beat stays at 6 Hz for the rest of the session.",
+      ],
+      evidence: ["Limited", "Meditators often report a deeper experience, but EEG studies don't reliably show the brain following the beat."],
+    },
+    focus: {
+      label: "Focus & study", icon: "🎯", desc: "Concentrate on work or learning",
+      start: 15, end: null, carrier: 400, calm: false,
+      beatWhy: "Low beta (around 15 Hz) is associated with alert, engaged concentration, without the tense, wired feeling linked to high beta (20–30 Hz).",
+      carrierWhy: "400 Hz is in the 300–600 Hz range where the beat is most distinct. That means it works at a low volume and doesn't compete for your attention.",
+      tips: [
+        "Start it 5–10 minutes before you begin working.",
+        "Keep the volume just above audible. It should fade into the background.",
+        "Pink noise underneath helps mask distracting chatter and office noise.",
+      ],
+      evidence: ["Limited–moderate", "Effects on attention and memory appear in the 2019 meta-analysis, but results vary a lot between studies and people."],
+    },
+    creative: {
+      label: "Creative thinking", icon: "💡", desc: "Brainstorm, write, make things",
+      start: 10, end: 7.5, carrier: 220, calm: true, rampShare: 0.3, rampCap: 10,
+      beatWhy: "Settles at the alpha–theta border (7.5 Hz), which is associated with relaxed, loosely associative thinking: the daydreaming state where \"shower ideas\" come from.",
+      carrierWhy: "A mellow 220 Hz tone that sits quietly behind your thoughts.",
+      tips: [
+        "Use it for open-ended idea generation, not for detailed editing work (try Focus for that).",
+        "Keep a notepad nearby and jot down ideas without judging them.",
+      ],
+      evidence: ["Limited", "A few small studies report effects on divergent thinking, with mixed results."],
+    },
+    energy: {
+      label: "Energy boost", icon: "⚡", desc: "Wake up and feel alert",
+      start: 20, end: null, carrier: 400, calm: false,
+      beatWhy: "Mid-beta (20 Hz) is associated with an alert, activated state. It's the fast end of the useful range, without going into tense high beta.",
+      carrierWhy: "A bright 400 Hz tone gives the clearest, most noticeable beat.",
+      tips: [
+        "Best as a short boost of 15–30 minutes, for example during an afternoon slump.",
+        "Skip it in the evening if you're sensitive to anything stimulating.",
+      ],
+      evidence: ["Limited", "Some reports of improved alertness, but not consistently shown."],
+    },
+  };
+
+  const QUESTIONS = [
+    { key: "goal", title: "What do you want help with?", sub: "Pick the closest match. You can always fine-tune afterwards.",
+      options: () => Object.entries(GOALS).map(([v, g]) => ({ v, icon: g.icon, label: g.label, desc: g.desc })) },
+    { key: "device", title: "What will you listen on?", sub: "This decides which kind of beat will actually work for you.",
+      options: () => [
+        { v: "headphones", icon: "🎧", label: "Headphones", desc: "Over-ear or on-ear" },
+        { v: "earbuds", icon: "🎵", label: "Earbuds", desc: "AirPods or similar" },
+        { v: "speakers", icon: "🔊", label: "Speakers", desc: "Laptop, phone or room speaker" },
+      ] },
+    { key: "duration", title: "How long do you want to listen?", sub: "The beat glides and the sound fades out to fit this.",
+      options: (a) => [
+        ...(a.goal === "nap" ? [{ v: "20", icon: "⏱", label: "20 minutes", desc: "Ideal nap length" }] : []),
+        { v: "15", icon: "⏱", label: "15 minutes", desc: "A quick session" },
+        ...(a.goal !== "nap" ? [{ v: "30", icon: "⏱", label: "30 minutes", desc: "A solid session" }] : []),
+        ...(a.goal !== "nap" ? [{ v: "60", icon: "⏱", label: "1 hour", desc: a.goal === "sleep" ? "Most people fall asleep well within this" : "A long work block" }] : []),
+        { v: "90", icon: "⏱", label: "90 minutes", desc: "About one full sleep cycle" },
+        { v: "0", icon: "∞", label: "No limit", desc: "Play until I stop it" },
+      ] },
+    { key: "background", title: "What should it sound like?", sub: "A background sound makes the tone much more pleasant to listen to for a long time.",
+      options: (a) => [
+        { v: "auto", icon: "✨", label: "You choose", desc: `Best fit for ${GOALS[a.goal].label.toLowerCase()}` },
+        { v: "rain", icon: "🌧", label: "Rain", desc: "Natural and soothing" },
+        { v: "noise", icon: "〰️", label: "Soft noise", desc: "Smooth, steady static" },
+        { v: "none", icon: "◯", label: "Just the tone", desc: "Pure beat, nothing else" },
+      ] },
+    { key: "intensity", title: "How noticeable should the beat be?", sub: "Lower is usually better: it doesn't need to be loud to work.",
+      options: () => [
+        { v: "subtle", icon: "🌫", label: "Barely there", desc: "Quiet, under the background sound" },
+        { v: "balanced", icon: "⚖️", label: "Balanced", desc: "Clear but comfortable" },
+        { v: "clear", icon: "🔔", label: "Clearly noticeable", desc: "Tone stands out on top" },
+      ] },
+  ];
+
+  const nearest = (list, x) => list.reduce((b, v) => (Math.abs(v - x) < Math.abs(b - x) ? v : b));
+
+  function recommend(a) {
+    const g = GOALS[a.goal];
+    const phones = a.device !== "speakers";
+    const type = phones ? "binaural" : g.calm ? "monaural" : "isochronic";
+    const dur = +a.duration;
+
+    let rampOn = g.end != null, rampMin = 15;
+    if (rampOn) {
+      const total = dur || 60;
+      rampMin = nearest([1, 5, 10, 15, 20, 30, 45], Math.min(total * g.rampShare, g.rampCap || 45));
+    }
+
+    let noise = a.background;
+    if (noise === "auto") noise = a.goal === "sleep" || a.goal === "relax" ? "rain" : g.calm ? "brown" : "pink";
+    else if (noise === "noise") noise = g.calm ? "brown" : "pink";
+
+    const LEVELS = { subtle: [25, 40], balanced: [38, 28], clear: [52, 18] };
+    let [vol, nvol] = LEVELS[a.intensity];
+    if (a.goal === "sleep" || a.goal === "nap") vol -= 6;
+    if (noise === "none") nvol = 0;
+
+    const settings = {
+      type, beat: g.start, carrier: g.carrier, vol, nvol, noise, timer: String(dur), wave: "sine", balance: 0,
+      rampOn, rampTo: g.end ?? 4, rampMin: String(rampMin),
+    };
+
+    const typeName = { binaural: "Binaural", monaural: "Monaural", isochronic: "Isochronic" }[type];
+    const noiseName = { none: "No background", pink: "Pink noise", brown: "Brown noise", rain: "Rain" }[noise];
+    const beatText = rampOn ? `${g.start} → ${g.end} Hz over ${rampMin} min` : `${g.start} Hz steady`;
+    const chips = [
+      typeName + " beat", beatText, `${g.carrier} Hz tone`,
+      noise === "none" ? noiseName : `${noiseName} ${nvol}%`, `Volume ${vol}%`,
+      dur ? `Fades out after ${dur} min` : "No timer",
+    ];
+
+    const why = [];
+    why.push(["Beat: " + beatText, g.beatWhy + (rampOn ? ` It glides over ${rampMin} minutes and then holds at ${g.end} Hz.` : "")]);
+    if (type === "binaural") {
+      why.push(["Binaural beat", `You're using ${a.device}, so each ear can get its own tone. That's what a true binaural beat needs, and it's the most studied kind.`]);
+    } else {
+      why.push([typeName + " beat", "Binaural beats only work when each ear hears its own tone, and speakers can't do that. " +
+        (type === "isochronic"
+          ? "Isochronic beats put a crisp on-off pulse into the sound itself, which suits an active goal and works through speakers."
+          : "Monaural beats put a smooth swell into the sound itself, which is gentler for winding down and works through speakers.")]);
+    }
+    why.push([`${g.carrier} Hz tone`, g.carrierWhy]);
+    if (noise !== "none") {
+      const nWhy = {
+        rain: "Rain is natural and soothing, and it hides the tone's steadiness so it doesn't feel artificial.",
+        brown: "Brown noise is deep and rumbly, like a distant waterfall. It's the most relaxing of the noise colours.",
+        pink: "Pink noise is balanced across the range you hear, so it's good at masking speech and other distractions without sounding harsh.",
+      }[noise];
+      why.push([noiseName, nWhy]);
+    }
+    why.push([`Volume ${vol}%`, "The beat doesn't need to be loud to be perceived, and a lower volume is safer for your hearing and less fatiguing. Turn it down further if it's ever uncomfortable."]);
+
+    const tips = [...g.tips];
+    if (a.device === "earbuds") tips.push("Make sure both earbuds are in. The beat only exists when both ears are listening.");
+    if (type !== "binaural") tips.push("Headphones open up true binaural beats if you'd like to compare.");
+
+    return { goal: a.goal, settings, chips, why, tips, evidence: g.evidence, title: g.label, icon: g.icon };
+  }
+
+  // quiz state
+  let answers = {}, step = 0, lastRec = null;
+
+  function renderStep() {
+    E.wizBack.hidden = step === 0;
+    E.wizBar.style.width = `${(step / QUESTIONS.length) * 100}%`;
+    if (step >= QUESTIONS.length) return renderResult();
+    const q = QUESTIONS[step];
+    const opts = q.options(answers);
+    E.wizBody.innerHTML = `
+      <div class="wiz-q">
+        <h2 id="wiz-title">${q.title}</h2>
+        <p class="sub">${q.sub}</p>
+        <div class="wiz-opts">
+          ${opts.map((o) => `<button type="button" class="wiz-opt${answers[q.key] === o.v ? " sel" : ""}" data-v="${o.v}">
+              <span class="ic">${o.icon}</span><span><b>${o.label}</b><small>${o.desc}</small></span>
+            </button>`).join("")}
+        </div>
+      </div>`;
+    E.wizBody.querySelectorAll(".wiz-opt").forEach((b) =>
+      b.addEventListener("click", () => {
+        answers[q.key] = b.dataset.v;
+        step++;
+        renderStep();
+      }));
+    E.wizBody.querySelector(".wiz-opt")?.focus();
+  }
+
+  function renderResult() {
+    E.wizBar.style.width = "100%";
+    // a nap-only/other-only duration may no longer be offered after changing the goal
+    const durOpts = QUESTIONS[2].options(answers).map((o) => o.v);
+    if (!durOpts.includes(answers.duration)) answers.duration = durOpts[0];
+    const r = (lastRec = recommend(answers));
+    E.wizBody.innerHTML = `
+      <div class="wiz-result">
+        <h2 id="wiz-title">${r.icon} Your best settings: ${r.title}</h2>
+        <p class="sub">Based on your answers and what's known about brainwaves and beat perception.</p>
+        <div class="chips">${r.chips.map((c) => `<span>${c}</span>`).join("")}</div>
+        <h3>Why these settings</h3>
+        <ul class="why">${r.why.map(([k, t]) => `<li><b>${k}</b>${t}</li>`).join("")}</ul>
+        <h3>Tips for best results</h3>
+        <ul class="tips">${r.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
+        <p class="evidence"><b>How strong is the evidence? ${r.evidence[0]}.</b> ${r.evidence[1]} Everyone responds differently, so treat these as a well-reasoned starting point and adjust to what feels good.</p>
+        <div class="wiz-actions">
+          <button type="button" class="primary" id="wiz-apply-play">▶ Apply &amp; play</button>
+          <button type="button" id="wiz-apply">Apply only</button>
+          <button type="button" id="wiz-restart">Start over</button>
+        </div>
+      </div>`;
+    E.wizBody.querySelector("#wiz-apply-play").addEventListener("click", () => applyRec(r, true));
+    E.wizBody.querySelector("#wiz-apply").addEventListener("click", () => applyRec(r, false));
+    E.wizBody.querySelector("#wiz-restart").addEventListener("click", () => { answers = {}; step = 0; renderStep(); });
+    E.wizBody.querySelector("#wiz-apply-play").focus();
+  }
+
+  function applyRec(r, play) {
+    const was = playing;
+    if (was) {
+      ramp = null;
+      teardown(nodes, 0.3);
+      nodes = null; playing = false;
+      clearInterval(timerId); timerId = null;
+    }
+    Object.assign(S, r.settings);
+    S.plan = `${r.icon} Using your plan: ${r.title} · ${r.chips[1]}`;
+    E.wiz.close();
+    changed();
+    if (play || was) start();
+  }
+
+  E.wizOpen.addEventListener("click", () => {
+    step = 0;
+    renderStep();
+    E.wiz.showModal();
+  });
+  E.wizBack.addEventListener("click", () => { if (step > 0) { step--; renderStep(); } });
+  E.wizClose.addEventListener("click", () => E.wiz.close());
+  E.wiz.addEventListener("click", (e) => { if (e.target === E.wiz) E.wiz.close(); });
+
+  // manual tweaks mean the plan no longer exactly applies
+  const clearPlan = () => { if (S.plan) { S.plan = ""; E.planLine.textContent = ""; save(); } };
+  [E.beat, E.carrier, E.fLeft, E.fRight].forEach((el) => el.addEventListener("change", clearPlan));
+  presets.forEach((p) => p.addEventListener("click", clearPlan));
+  E.type.addEventListener("change", clearPlan);
 
   changed();
 
