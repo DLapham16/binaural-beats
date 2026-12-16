@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Binaural — Brainwave Beats</title>
+<meta name="description" content="Free binaural beats generator for focus, relaxation, meditation and sleep. Put on headphones and press play." />
+<meta name="theme-color" content="#0b0d1a" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='38' cy='50' r='26' fill='none' stroke='%237c8cff' stroke-width='8'/><circle cx='62' cy='50' r='26' fill='none' stroke='%23c084fc' stroke-width='8'/></svg>" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<main>
+  <header>
+    <h1>Binaural</h1>
+    <p class="tag">Brainwave beats for focus, calm &amp; sleep</p>
+  </header>
+
+  <div class="notice" id="notice">🎧 Headphones required — each ear hears a different tone, and your brain hears the difference.</div>
+
+  <section class="presets" aria-label="Presets">
+    <button class="preset" data-beat="2"  data-carrier="150" data-name="Delta">
+      <span class="p-name">Deep Sleep</span><span class="p-wave">Delta · 2 Hz</span>
+    </button>
+    <button class="preset" data-beat="6"  data-carrier="180" data-name="Theta">
+      <span class="p-name">Meditate</span><span class="p-wave">Theta · 6 Hz</span>
+    </button>
+    <button class="preset active" data-beat="10" data-carrier="200" data-name="Alpha">
+      <span class="p-name">Relax</span><span class="p-wave">Alpha · 10 Hz</span>
+    </button>
+    <button class="preset" data-beat="16" data-carrier="220" data-name="Beta">
+      <span class="p-name">Focus</span><span class="p-wave">Beta · 16 Hz</span>
+    </button>
+    <button class="preset" data-beat="40" data-carrier="250" data-name="Gamma">
+      <span class="p-name">Peak</span><span class="p-wave">Gamma · 40 Hz</span>
+    </button>
+  </section>
+
+  <section class="player">
+    <div class="orb-wrap">
+      <div class="orb" id="orb"></div>
+      <button id="play" class="play" aria-label="Play">
+        <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+    </div>
+    <div class="readout">
+      <div><span class="big" id="r-beat">10</span><span class="unit">Hz beat</span></div>
+      <div class="band" id="r-band">Alpha</div>
+      <div class="ears"><span>L <b id="r-left">195</b> Hz</span><span>R <b id="r-right">205</b> Hz</span></div>
+      <div class="timer" id="r-timer"></div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <label>
+      <span>Beat frequency <output id="o-beat">10.0 Hz</output></span>
+      <input type="range" id="beat" min="0.5" max="50" step="0.5" value="10" />
+    </label>
+    <label>
+      <span>Carrier tone <output id="o-carrier">200 Hz</output></span>
+      <input type="range" id="carrier" min="60" max="500" step="1" value="200" />
+    </label>
+    <label>
+      <span>Volume <output id="o-vol">40%</output></span>
+      <input type="range" id="vol" min="0" max="100" step="1" value="40" />
+    </label>
+    <div class="row">
+      <label class="sel">
+        <span>Background</span>
+        <select id="noise">
+          <option value="none">None</option>
+          <option value="pink">Pink noise</option>
+          <option value="brown" selected>Brown noise</option>
+          <option value="white">White noise</option>
+          <option value="rain">Rain</option>
+        </select>
+      </label>
+      <label class="sel">
+        <span>Background level <output id="o-nvol">25%</output></span>
+        <input type="range" id="nvol" min="0" max="100" step="1" value="25" />
+      </label>
+    </div>
+    <div class="row">
+      <label class="sel">
+        <span>Timer</span>
+        <select id="timer">
+          <option value="0">Off</option>
+          <option value="5">5 min</option>
+          <option value="15">15 min</option>
+          <option value="30" selected>30 min</option>
+          <option value="60">60 min</option>
+          <option value="90">90 min</option>
+        </select>
+      </label>
+      <label class="sel">
+        <span>Waveform</span>
+        <select id="wave">
+          <option value="sine" selected>Sine (smooth)</option>
+          <option value="triangle">Triangle (warmer)</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="info">
+    <h2>How it works</h2>
+    <p>A binaural beat happens when each ear hears a slightly different pitch. Play 195 Hz in your left ear and 205 Hz in your right, and your brain perceives a gentle 10 Hz pulse that isn't actually in either sound. Many people use these beats to help settle into a particular state of mind.</p>
+    <div class="bands">
+      <div><b>Delta</b> 0.5–4 Hz<br /><small>Deep sleep, rest</small></div>
+      <div><b>Theta</b> 4–8 Hz<br /><small>Meditation, drowsiness</small></div>
+      <div><b>Alpha</b> 8–13 Hz<br /><small>Calm, relaxed alertness</small></div>
+      <div><b>Beta</b> 13–30 Hz<br /><small>Focus, active thinking</small></div>
+      <div><b>Gamma</b> 30–50 Hz<br /><small>High-level processing</small></div>
+    </div>
+    <p class="fine">Keep the volume low and comfortable. Don't listen while driving or operating machinery. If you have epilepsy or a seizure disorder, talk to a doctor first. Research on binaural beats is still mixed — treat this as a relaxation tool, not medical treatment.</p>
+  </section>
+
+  <footer>Made with the Web Audio API · Nothing to install, nothing tracked.</footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
