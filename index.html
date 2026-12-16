@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Binaural — Brainwave Beats</title>
-<meta name="description" content="Free binaural beats generator for focus, relaxation, meditation and sleep. Put on headphones and press play." />
+<meta name="description" content="Free binaural beats generator for focus, relaxation, meditation and sleep, with a scientific mode: exact frequencies, monaural and isochronic beats, frequency ramps, live signal graphs and the research behind it." />
 <meta name="theme-color" content="#0b0d1a" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='38' cy='50' r='26' fill='none' stroke='%237c8cff' stroke-width='8'/><circle cx='62' cy='50' r='26' fill='none' stroke='%23c084fc' stroke-width='8'/></svg>" />
 <link rel="stylesheet" href="style.css" />
@@ -16,24 +16,28 @@
   <header>
     <h1>Binaural</h1>
     <p class="tag">Brainwave beats for focus, calm &amp; sleep</p>
+    <div class="seg" role="group" aria-label="Mode">
+      <button id="mode-simple" type="button" class="active" aria-pressed="true">Simple</button>
+      <button id="mode-sci" type="button" aria-pressed="false">Scientific</button>
+    </div>
   </header>
 
-  <div class="notice" id="notice">🎧 Headphones required — each ear hears a different tone, and your brain hears the difference.</div>
+  <div class="notice" id="notice">🎧 Headphones required for binaural beats — each ear hears a different tone, and your brain hears the difference.</div>
 
   <section class="presets" aria-label="Presets">
-    <button class="preset" data-beat="2"  data-carrier="150" data-name="Delta">
+    <button class="preset" data-beat="2"  data-carrier="150">
       <span class="p-name">Deep Sleep</span><span class="p-wave">Delta · 2 Hz</span>
     </button>
-    <button class="preset" data-beat="6"  data-carrier="180" data-name="Theta">
+    <button class="preset" data-beat="6"  data-carrier="180">
       <span class="p-name">Meditate</span><span class="p-wave">Theta · 6 Hz</span>
     </button>
-    <button class="preset active" data-beat="10" data-carrier="200" data-name="Alpha">
+    <button class="preset" data-beat="10" data-carrier="200">
       <span class="p-name">Relax</span><span class="p-wave">Alpha · 10 Hz</span>
     </button>
-    <button class="preset" data-beat="16" data-carrier="220" data-name="Beta">
+    <button class="preset" data-beat="16" data-carrier="220">
       <span class="p-name">Focus</span><span class="p-wave">Beta · 16 Hz</span>
     </button>
-    <button class="preset" data-beat="40" data-carrier="250" data-name="Gamma">
+    <button class="preset" data-beat="40" data-carrier="250">
       <span class="p-name">Peak</span><span class="p-wave">Gamma · 40 Hz</span>
     </button>
   </section>
@@ -49,26 +53,26 @@
     <div class="readout">
       <div><span class="big" id="r-beat">10</span><span class="unit">Hz beat</span></div>
       <div class="band" id="r-band">Alpha</div>
-      <div class="ears"><span>L <b id="r-left">195</b> Hz</span><span>R <b id="r-right">205</b> Hz</span></div>
+      <div class="ears"><span id="r-l-label">L <b id="r-left">195</b> Hz</span><span id="r-r-label">R <b id="r-right">205</b> Hz</span></div>
       <div class="timer" id="r-timer"></div>
     </div>
   </section>
 
-  <section class="controls">
+  <section class="card controls">
     <label>
       <span>Beat frequency <output id="o-beat">10.0 Hz</output></span>
-      <input type="range" id="beat" min="0.5" max="50" step="0.5" value="10" />
+      <input type="range" id="beat" min="0.5" max="50" step="0.1" value="10" />
     </label>
     <label>
       <span>Carrier tone <output id="o-carrier">200 Hz</output></span>
-      <input type="range" id="carrier" min="60" max="500" step="1" value="200" />
+      <input type="range" id="carrier" min="60" max="1500" step="1" value="200" />
     </label>
     <label>
       <span>Volume <output id="o-vol">40%</output></span>
       <input type="range" id="vol" min="0" max="100" step="1" value="40" />
     </label>
     <div class="row">
-      <label class="sel">
+      <label>
         <span>Background</span>
         <select id="noise">
           <option value="none">None</option>
@@ -78,13 +82,13 @@
           <option value="rain">Rain</option>
         </select>
       </label>
-      <label class="sel">
+      <label>
         <span>Background level <output id="o-nvol">25%</output></span>
         <input type="range" id="nvol" min="0" max="100" step="1" value="25" />
       </label>
     </div>
     <div class="row">
-      <label class="sel">
+      <label>
         <span>Timer</span>
         <select id="timer">
           <option value="0">Off</option>
@@ -95,17 +99,157 @@
           <option value="90">90 min</option>
         </select>
       </label>
-      <label class="sel">
+      <label>
         <span>Waveform</span>
         <select id="wave">
-          <option value="sine" selected>Sine (smooth)</option>
-          <option value="triangle">Triangle (warmer)</option>
+          <option value="sine" selected>Sine (pure tone)</option>
+          <option value="triangle">Triangle (adds odd harmonics)</option>
         </select>
       </label>
     </div>
   </section>
 
-  <section class="info">
+  <!-- ================= SCIENTIFIC MODE ================= -->
+
+  <section class="card sci-only" aria-labelledby="adv-h">
+    <h2 id="adv-h">Advanced signal settings</h2>
+    <div class="row">
+      <label>
+        <span>Beat type</span>
+        <select id="type">
+          <option value="binaural">Binaural — a different tone in each ear</option>
+          <option value="monaural">Monaural — both tones mixed into both ears</option>
+          <option value="isochronic">Isochronic — one tone switching on and off</option>
+        </select>
+      </label>
+      <label>
+        <span>Stereo balance <output id="o-balance">Center</output></span>
+        <input type="range" id="balance" min="-1" max="1" step="0.05" value="0" />
+      </label>
+    </div>
+    <div class="row">
+      <label>
+        <span id="f-left-label">Left ear frequency (Hz)</span>
+        <input type="number" id="f-left" min="1" max="2000" step="0.01" inputmode="decimal" />
+      </label>
+      <label>
+        <span id="f-right-label">Right ear frequency (Hz)</span>
+        <input type="number" id="f-right" min="1" max="2000" step="0.01" inputmode="decimal" />
+      </label>
+    </div>
+    <p class="hint" id="type-hint"></p>
+
+    <div class="ramp">
+      <label class="check"><input type="checkbox" id="ramp-on" /> <span>Frequency ramp — glide the beat gradually from its current value to a target</span></label>
+      <div class="row">
+        <label>
+          <span>Target beat <output id="o-ramp-to">4.0 Hz</output></span>
+          <input type="range" id="ramp-to" min="0.5" max="50" step="0.5" value="4" />
+        </label>
+        <label>
+          <span>Ramp duration</span>
+          <select id="ramp-min">
+            <option value="1">1 min</option>
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="15" selected>15 min</option>
+            <option value="20">20 min</option>
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" id="ramp-status"></p>
+    </div>
+  </section>
+
+  <section class="card sci-only lab" aria-labelledby="lab-h">
+    <h2 id="lab-h">Signal lab</h2>
+
+    <div class="scope">
+      <div class="scope-h"><b>What each ear receives</b><span id="ears-note"></span></div>
+      <canvas id="scope-ears" height="170"></canvas>
+    </div>
+
+    <div class="scope">
+      <div class="scope-h"><b id="sum-title">Combined signal (L + R)</b><span id="sum-note"></span></div>
+      <canvas id="scope-sum" height="130"></canvas>
+    </div>
+
+    <div class="calc" id="calc"></div>
+    <ul class="notes" id="notes"></ul>
+    <div class="bandcard" id="band-card"></div>
+  </section>
+
+  <article class="card sci-only science" aria-labelledby="sci-h">
+    <h2 id="sci-h">The science of binaural beats</h2>
+
+    <h3>1. What the sound physically is</h3>
+    <p>Each ear gets one pure sine tone:</p>
+    <p class="eq">L(t) = sin(2π f<sub>L</sub> t) &nbsp;&nbsp;&nbsp; R(t) = sin(2π f<sub>R</sub> t)</p>
+    <p>Neither signal contains a beat: each is a steady tone at a constant loudness. The "beat" is the difference between them:</p>
+    <p class="eq">f<sub>beat</sub> = | f<sub>R</sub> − f<sub>L</sub> |</p>
+    <p>If the two tones were added together in the air (a <em>monaural</em> beat), a standard identity shows why you'd hear a pulse:</p>
+    <p class="eq">sin a + sin b = 2 · sin((a + b)/2) · cos((a − b)/2)</p>
+    <p>The result is a tone at the average frequency (the <em>carrier</em>, (f<sub>L</sub>+f<sub>R</sub>)/2) whose loudness swells and fades at the difference frequency. The Signal lab's second graph shows this envelope. With headphones the tones never mix acoustically, so for a <em>binaural</em> beat that combination happens inside your nervous system instead.</p>
+
+    <h3>2. Where in the brain the beat appears</h3>
+    <p>Sound reaches the cochlea, and auditory-nerve fibres fire in step with each cycle of a low-frequency tone (<em>phase locking</em>). Signals from both ears first meet in the brainstem, in the <strong>superior olivary complex</strong>. Neurons in its <strong>medial superior olive</strong> act as coincidence detectors that compare the timing (phase) of the two ears' signals. This circuit normally lets you work out where a sound is coming from.</p>
+    <p>With two slightly different frequencies, the <em>interaural phase difference</em> (IPD) sweeps through a full 360° once per beat cycle. The brainstem's output rises and falls with it, and you perceive a slow pulse, or at very low rates a sound that seems to move around inside your head. The Signal lab's top graph shows this phase drift.</p>
+
+    <h3>3. Limits of perception</h3>
+    <ul>
+      <li><strong>Carrier frequency:</strong> phase locking weakens above roughly 1,000–1,500 Hz, and binaural beats fade with it. They are usually most distinct with carriers around 300–600 Hz (Licklider et al., 1950; Perrott &amp; Nelson, 1969).</li>
+      <li><strong>Beat frequency:</strong> slow differences are heard as a gentle pulse or movement. Above about 30 Hz the beat turns into "roughness" and eventually two separate tones. For gamma-range rates, monaural or isochronic beats are perceived more clearly.</li>
+      <li><strong>Depth:</strong> a binaural beat is subtle. It is a much weaker modulation than a monaural beat at the same rate, which physically swings from full volume to silence.</li>
+    </ul>
+
+    <h3>4. Binaural vs monaural vs isochronic</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Binaural</th><th>Monaural</th><th>Isochronic</th></tr></thead>
+        <tbody>
+          <tr><td>How it's made</td><td>A different tone in each ear</td><td>Two tones mixed, sent to both ears</td><td>One tone switched on and off rhythmically</td></tr>
+          <tr><td>Where the beat arises</td><td>Brainstem (binaural integration)</td><td>In the sound wave itself</td><td>In the sound wave itself</td></tr>
+          <tr><td>Headphones needed?</td><td>Yes</td><td>No</td><td>No</td></tr>
+          <tr><td>Modulation depth</td><td>Subtle</td><td>Full (100%)</td><td>Full, sharp on/off edges</td></tr>
+          <tr><td>Steady-state EEG response</td><td>Smallest</td><td>Larger</td><td>Larger</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5. The "brainwave entrainment" hypothesis</h3>
+    <p>Large groups of neurons fire rhythmically, and EEG records this as frequency bands (delta, theta, alpha, beta, gamma). A rhythmic sound reliably produces a matching electrical response in the auditory system, called the <strong>auditory steady-state response</strong> (ASSR), which is strongest near 40 Hz. The entrainment hypothesis goes further: it says that this driven rhythm spreads and shifts the brain's overall state toward the beat frequency, for example a 10 Hz beat pushing you toward a relaxed alpha state.</p>
+    <p>The first step, a local response in the auditory system, is well established. The second step, a change in the brain's overall state, is still debated. Binaural beats produce a smaller ASSR than monaural beats (Schwarz &amp; Taylor, 2005).</p>
+
+    <h3>6. What the evidence says</h3>
+    <ul>
+      <li><strong>Behaviour and mood:</strong> a 2019 meta-analysis of 22 studies found an overall medium effect (Hedges' g ≈ 0.45) of binaural beats on memory, attention, anxiety and pain perception, with large differences between studies (Garcia-Argibay, Santed &amp; Reales, 2019).</li>
+      <li><strong>Anxiety:</strong> several clinical trials report lower anxiety before surgery when patients listened to binaural-beat audio, though typically compared with silence or plain music (e.g. Padmanabhan et al., 2005).</li>
+      <li><strong>EEG entrainment:</strong> a 2023 systematic review of 14 EEG studies found 5 consistent with entrainment, 8 contradicting it and 1 mixed. The authors pointed to very different methods across the studies (Ingendoh, Posny &amp; Heine, 2023).</li>
+      <li><strong>Bottom line:</strong> some people report real, modest benefits for relaxation and focus. The idea that the beat directly sets your brainwaves is not well supported. Expectation, the calming music or noise and simply sitting still with headphones on probably contribute too.</li>
+    </ul>
+
+    <h3>7. Safety</h3>
+    <p>Keep the volume low: it's a quiet, steady tone, and long listening sessions add up. Don't listen while driving or doing anything that needs your full attention. Rhythmic stimulation can, rarely, affect people with photosensitive or other seizure disorders, so talk to a doctor first if that applies to you. This is a relaxation tool, not a medical treatment.</p>
+
+    <h3>References</h3>
+    <ol class="refs">
+      <li>Dove, H. W. (1839). Über die Combination der Eindrücke beider Ohren und beider Augen zu einem Eindruck. <i>Bericht der Königlich Preussischen Akademie der Wissenschaften zu Berlin</i>. (First description of binaural beats.)</li>
+      <li>Licklider, J. C. R., Webster, J. C., &amp; Hedlun, J. M. (1950). On the frequency limits of binaural beats. <i>Journal of the Acoustical Society of America</i>, 22(4), 468–473.</li>
+      <li>Perrott, D. R., &amp; Nelson, M. A. (1969). Limits for the detection of binaural beats. <i>Journal of the Acoustical Society of America</i>, 46(6B), 1477–1481.</li>
+      <li>Oster, G. (1973). Auditory beats in the brain. <i>Scientific American</i>, 229(4), 94–102.</li>
+      <li>Schwarz, D. W. F., &amp; Taylor, P. (2005). Human auditory steady state responses to binaural and monaural beats. <i>Clinical Neurophysiology</i>, 116(3), 658–668.</li>
+      <li>Padmanabhan, R., Hildreth, A. J., &amp; Laws, D. (2005). A prospective, randomised, controlled study examining binaural beat audio and pre-operative anxiety in patients undergoing general anaesthesia for day case surgery. <i>Anaesthesia</i>, 60(9), 874–877.</li>
+      <li>Chaieb, L., Wilpert, E. C., Reber, T. P., &amp; Fell, J. (2015). Auditory beat stimulation and its effects on cognition and mood states. <i>Frontiers in Psychiatry</i>, 6, 70.</li>
+      <li>Garcia-Argibay, M., Santed, M. A., &amp; Reales, J. M. (2019). Efficacy of binaural auditory beats in cognition, anxiety, and pain perception: a meta-analysis. <i>Psychological Research</i>, 83(2), 357–372.</li>
+      <li>Ingendoh, R. M., Posny, E. S., &amp; Heine, A. (2023). Binaural beats to entrain the brain? A systematic review of the effects of binaural beat stimulation on brain oscillatory activity, and the implications for psychological research and intervention. <i>PLOS ONE</i>, 18(5), e0286023.</li>
+    </ol>
+  </article>
+
+  <!-- ================= SIMPLE MODE INFO ================= -->
+
+  <section class="card info simple-only">
     <h2>How it works</h2>
     <p>A binaural beat happens when each ear hears a slightly different pitch. Play 195 Hz in your left ear and 205 Hz in your right, and your brain perceives a gentle 10 Hz pulse that isn't actually in either sound. Many people use these beats to help settle into a particular state of mind.</p>
     <div class="bands">
@@ -115,6 +259,7 @@
       <div><b>Beta</b> 13–30 Hz<br /><small>Focus, active thinking</small></div>
       <div><b>Gamma</b> 30–50 Hz<br /><small>High-level processing</small></div>
     </div>
+    <p>Want the details? Switch to <a href="#" id="to-sci">Scientific mode</a> for exact frequencies, live signal graphs and the research.</p>
     <p class="fine">Keep the volume low and comfortable. Don't listen while driving or operating machinery. If you have epilepsy or a seizure disorder, talk to a doctor first. Research on binaural beats is still mixed — treat this as a relaxation tool, not medical treatment.</p>
   </section>
 
